@@ -129,11 +129,9 @@ Power the remote from its battery during flashing. When a tool says *Activate*,
 ## Software
 
 * **Python 3** with **pyserial** (`pip install pyserial`).
-* The **pvvx SWS flasher**. This repo does not bundle it. Download
-  `TlsrComSwireWriter` by **pvvx** (with edits by Aaron Christophel and Pila),
-  and place its flasher script next to these tools as
-  `tools/TLSR825xComFlasher.py`, or pass `--flasher /path/to/it.py`.
-  Source: https://github.com/pvvx/TlsrComSwireWriter
+* The **SWS flasher** is **included** at `tools/TLSR825xComFlasher_retry.py`
+  (public-domain — see Credits). Nothing extra to download; the scripts find it
+  automatically. Use `--flasher /path/to/it.py` only to point at a different one.
 
 All scripts are plain cross-platform Python (Windows/Linux/macOS). On Windows the
 port is like `COM12`, on Linux `/dev/ttyUSB0`, on macOS `/dev/tty.SLAB_USBtoUART`.
@@ -183,7 +181,9 @@ python patch.py dump.bin out/ --lower bookmarks --version 0x0111 --no-ota
 ## OTA updates
 
 Once a remote runs this OTA-enabled firmware, further updates can go over the
-**Ugoos updater APK** (pick the local `ota_image.bin`) — no soldering needed.
+official **Ugoos "Remote Updater Tool"** app (package
+`com.uapplication.remoteupdatertool`, get it from Ugoos — not redistributed here):
+pick the local `ota_image.bin` as the update file. No soldering needed.
 
 **Important:** this Telink OTA is a **bank switch**. The new image is written to
 the *other* bank (`0x40000`), its boot flag is set, and the previous bank is
@@ -216,8 +216,15 @@ banks — `check.py` shows which is live.
 
 ## Credits & license
 
-* SWS flashing relies on **pvvx**'s `TlsrComSwireWriter` (edits by **Aaron
-  Christophel / ATCnetz.de** and **Pila**) — not included here; see the link above.
+* **SWS flasher** `tools/TLSR825xComFlasher_retry.py`: based on **pvvx**'s
+  `TlsrComSwireWriter` (https://github.com/pvvx/TlsrComSwireWriter), released under
+  **The Unlicense** (public domain), with edits by **Aaron Christophel /
+  ATCnetz.de** and **Pila**. It is bundled here under those same public-domain
+  terms. Our only change (version tag `…-ur02retry`): `FlashReadBlock()` retries a
+  failed/short read up to 20 times instead of aborting on the first glitch, which
+  makes full-flash reads reliable on cheap USB-UART bridges at 921600 baud.
+* The **Ugoos "Remote Updater Tool"** APK (used for optional OTA updates) is
+  proprietary and is **not** included — get it from Ugoos.
 * The scripts and documentation in this repo are MIT-licensed (see `LICENSE`).
 * "NVIDIA", "SHIELD", "Ugoos" and "Telink" are trademarks of their owners; this
   project is an independent, unofficial interoperability fix.

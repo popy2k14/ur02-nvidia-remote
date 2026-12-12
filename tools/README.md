@@ -1,9 +1,17 @@
-# Put the SWS flasher here
+# SWS flasher
 
-This project does not bundle the flasher. Download **pvvx**'s `TlsrComSwireWriter`
-and place its flasher script here as `TLSR825xComFlasher.py`:
+`TLSR825xComFlasher_retry.py` is **included** here (public domain) and is used by
+`prep.py`, `flash.py` and `check.py` automatically — you don't need to download
+anything.
 
-    https://github.com/pvvx/TlsrComSwireWriter
+* Based on **pvvx**'s `TlsrComSwireWriter` (https://github.com/pvvx/TlsrComSwireWriter),
+  released under **The Unlicense**, with edits by Aaron Christophel (ATCnetz.de)
+  and Pila.
+* Local change (`…-ur02retry`): read operations retry up to 20 times instead of
+  aborting on the first glitch, for reliable full-flash reads on cheap USB-UART
+  bridges (e.g. a generic ESP32 CP2102) at 921600 baud.
 
-Alternatively pass `--flasher /path/to/flasher.py` to prep.py / flash.py / check.py.
-Files matching the flasher names are git-ignored so it is never republished.
+To use a different flasher, pass `--flasher /path/to/flasher.py` to the scripts.
+
+> The Ugoos "Remote Updater Tool" APK (for optional OTA) is proprietary and is
+> **not** stored here — get it from Ugoos.

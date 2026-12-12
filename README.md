@@ -65,7 +65,7 @@ recomputed. Nothing in the battery, pairing or device-specific area is touched.
 
 * **VID/PID `0955:7217`** is the genuine NVIDIA SHIELD Remote identity. The SHIELD
   routes *both* fast CEC volume *and* the voice path by exact VID+PID (a different
-  PID loses the fast volume). It is **version-independent** — we verified fast
+  PID loses the fast volume). It is **version-independent** — I verified fast
   volume still works at version `0x0990`.
 * **Version `0x0990`** is set high so the SHIELD/NVIDIA never offers a remote
   firmware update (it sees ours as newer than anything it ships). Routing does not
@@ -100,7 +100,7 @@ The 4-pad **COM1** header (bottom-right in the photo above) is, top to bottom:
 
 You need a **3.3 V USB-UART** adapter whose TX idles high and that can do
 **921600 baud** — a **CP2102** or CH340 works well. A plain FT232RL did **not**
-work reliably here. We used the **CP2102 on a generic ESP32 DevKitV1** as a bare
+work reliably for me. I used the **CP2102 on a generic ESP32 DevKitV1** as a bare
 USB-UART bridge (hold the ESP32 in reset by tying **EN→GND**).
 
 ![ESP32 DevKit with CP2102](images/esp32_cp2102_front.jpg)
@@ -111,8 +111,9 @@ SWS is half-duplex on one wire (PRG). Join the adapter's **TX through a
 1–1.8 kΩ resistor to PRG**, and the adapter's **RX directly to PRG**:
 
 ```
-Adapter EN ──── GND              (ESP32 only: keep the ESP held in reset)
-Adapter GND ─── UR02 GND
+Adapter EN  ──── GND             (ESP32 only: keep the ESP held in reset)
+Adapter GND ──── UR02 GND
+Adapter 3V3 ──── UR02 VBAT        (powers the remote; no battery needed)
 Adapter TX ──[1 kΩ]──┐
                      ├─── UR02 PRG  (= SWS)
 Adapter RX ──────────┘
@@ -121,8 +122,10 @@ Adapter RX ──────────┘
 ![ESP32 wiring: EN–GND bridge, TX via 1k, RX to PRG](images/esp32_wiring.jpg)
 ![Wires on the UR02 COM1 header](images/ur02_swire_connection.jpg)
 
-Power the remote from its battery during flashing. When a tool says *Activate*,
-**press any remote key** to wake the chip out of deep sleep so SWS can attach.
+I powered the remote during flashing from the adapter's **3.3 V → UR02 VBAT**
+(no battery in the remote). Take the battery out if one is fitted, so the two
+supplies don't fight. When a tool says *Activate*, **press any remote key** to
+wake the chip out of deep sleep so SWS can attach.
 
 ---
 
@@ -185,6 +188,12 @@ official **Ugoos "Remote Updater Tool"** app (package
 `com.uapplication.remoteupdatertool`, get it from Ugoos — not redistributed here):
 pick the local `ota_image.bin` as the update file. No soldering needed.
 
+> ⚠️ **Only ever flash the `ota_image.bin` you built from _this_ remote's own
+> dump. Do NOT use the firmware the Ugoos updater offers online / from the Ugoos
+> website** — that image is for a different hardware revision and does not match
+> this remote. The stock firmware even rejects it, and a wrong/interrupted image
+> can brick the remote (recoverable only over SWS).
+
 **Important:** this Telink OTA is a **bank switch**. The new image is written to
 the *other* bank (`0x40000`), its boot flag is set, and the previous bank is
 erased; the remote then boots the new bank. Each OTA ping-pongs between the two
@@ -220,7 +229,7 @@ banks — `check.py` shows which is live.
   `TlsrComSwireWriter` (https://github.com/pvvx/TlsrComSwireWriter), released under
   **The Unlicense** (public domain), with edits by **Aaron Christophel /
   ATCnetz.de** and **Pila**. It is bundled here under those same public-domain
-  terms. Our only change (version tag `…-ur02retry`): `FlashReadBlock()` retries a
+  terms. My only change (version tag `…-ur02retry`): `FlashReadBlock()` retries a
   failed/short read up to 20 times instead of aborting on the first glitch, which
   makes full-flash reads reliable on cheap USB-UART bridges at 921600 baud.
 * The **Ugoos "Remote Updater Tool"** APK (used for optional OTA updates) is

@@ -1,0 +1,11 @@
+# Never publish firmware images or device-specific data
+*.bin
+remotes/
+tools/TLSR825xComFlasher*.py
+tools/TlsrComSwireWriter*.py
+tools/ComSwireWriter*.py
+__pycache__/
+*.pyc
+verify.bin
+tmp_*.bin
+chk_*.bin

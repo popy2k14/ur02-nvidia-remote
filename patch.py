@@ -78,6 +78,8 @@ def main():
     expect(img, GATE1_OFF, STOCK_G1, "OTA gate 1")
     expect(img, GATE2_OFF, STOCK_G2, "OTA gate 2")
 
+    stock_img = bytes(img)  # pristine stock image, before any patch
+
     ver = int(args.version, 0)
     img[PNP_OFF:PNP_OFF+7] = bytes([0x02, 0x55, 0x09, 0x17, 0x72, ver & 0xff, (ver >> 8) & 0xff])
     img[MIC_OFF:MIC_OFF+2]   = struct.pack("<H", 0x8221)
@@ -99,12 +101,24 @@ def main():
     # OTA image = just the running image (what the updater APK expects)
     open(os.path.join(args.out, "ota_image.bin"), "wb").write(bytes(img))
 
-    print("OK. Patched image written to %s" % args.out)
-    print("  PnP      : %s  (version 0x%04x)" % (img[PNP_OFF:PNP_OFF+7].hex(), ver))
-    print("  mic key  : 0x%04x (SEARCH)" % struct.unpack("<H", img[MIC_OFF:MIC_OFF+2]))
-    print("  lower key: 0x%04x" % struct.unpack("<H", img[LOWER_OFF:LOWER_OFF+2]))
-    print("  OTA gate : %s" % ("CLOSED" if args.no_ota else "OPEN"))
-    print("  CRC32    : 0x%08x  (ok)" % struct.unpack("<I", img[-4:]))
+    # stock_ota.bin = the ORIGINAL firmware (stock identity, keys, behaviour) with
+    # ONLY the OTA gate opened. Flash it via the updater APK to turn a remote back
+    # into a plain Ugoos UR02 while keeping OTA usable (e.g. to leave Shield mode).
+    stock_ota = bytearray(stock_img)
+    stock_ota[GATE1_OFF:GATE1_OFF+2] = bytes([0x0c, 0x80])
+    stock_ota[GATE2_OFF:GATE2_OFF+2] = bytes([0x0a, 0x80])
+    struct.pack_into("<I", stock_ota, len(stock_ota)-4, crc32(stock_ota[:-4]))
+    open(os.path.join(args.out, "stock_ota.bin"), "wb").write(bytes(stock_ota))
+
+    print("OK. Images written to %s" % args.out)
+    print("  patched  : PnP %s  version 0x%04x  mic 0x%04x  lower 0x%04x  OTA %s"
+          % (img[PNP_OFF:PNP_OFF+7].hex(), ver,
+             struct.unpack("<H", img[MIC_OFF:MIC_OFF+2])[0],
+             struct.unpack("<H", img[LOWER_OFF:LOWER_OFF+2])[0],
+             "CLOSED" if args.no_ota else "OPEN"))
+    print("             -> firmware_0x00000-0x20000.bin (SWS), ota_image.bin (APK)")
+    print("  stock_ota: original Ugoos firmware + OTA enabled -> stock_ota.bin (APK)")
+    print("  CRC32 ok for both.")
 
 if __name__ == "__main__":
     main()

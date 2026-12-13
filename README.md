@@ -179,6 +179,15 @@ python patch.py dump_backup.bin out/            # defaults: version 0x0990, lowe
 python patch.py dump.bin out/ --lower bookmarks --version 0x0111 --no-ota
 ```
 
+Every run writes, into the output folder:
+
+| File | Use |
+|------|-----|
+| `firmware_0x00000-0x20000.bin` | full bank for the SWS flasher (`flash.py`) |
+| `ota_image.bin` | the **patched** image for the updater APK |
+| `stock_ota.bin` | **original Ugoos firmware** (stock identity, keys, behaviour) **with only OTA enabled** — flash via the APK to turn the remote back into a plain UR02 (e.g. to leave Shield mode) while keeping OTA usable |
+| `sec_*.bin` | individual sectors (not normally needed) |
+
 ---
 
 ## OTA updates
